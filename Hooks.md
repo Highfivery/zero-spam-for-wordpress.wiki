@@ -1,3 +1,5 @@
+## Filter Reference
+
 ### `apply_filters( 'zerospam_get_ip', string $ip )`
 
 Applied to the IP address used by WordPress Zero Spam.
@@ -16,3 +18,13 @@ add_filter(
   }
 );
 ````
+
+## Action Reference
+
+### `do_action( 'zerospam_loaded' )`
+
+Fires when WordPress Zero Spam was fully loaded and instantiated.
+
+### `do_action( 'zerospam_init' )`
+
+Fires on WordPress Zero Spam `init`, after WordPress Zero Spam has finished loading but before any headers are sent.
