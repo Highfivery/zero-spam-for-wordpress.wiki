@@ -19,6 +19,27 @@ add_filter(
 );
 ````
 
+### `apply_filters( 'zerospam_types', array $types )`
+
+Applied to the WordPress Zero Spam log types.
+
+#### Parameters
+
+`$types` _(array)_ Available log types.
+
+#### Example
+```php
+add_filter(
+  'zerospam_types',
+  function( $types ) {
+    // Add a custom log type.
+    $types['custom_type_key'] = 'Custom Type Name';
+
+    return $types;
+  }
+);
+````
+
 ## Action Reference
 
 ### `do_action( 'zerospam_loaded' )`
