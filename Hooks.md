@@ -19,6 +19,25 @@ add_filter(
 );
 ````
 
+### `apply_filters( 'zerospam_settings', array $settings )`
+
+Applied to all available WordPress Zero Spam settings.
+
+#### Parameters
+
+`$settings` _(array)_ Available WordPress Zero Spam settings.
+
+#### Example
+```php
+add_filter(
+  'zerospam_settings',
+  function( $settings ) {
+    // Alter the settings array here.
+    return $settings;
+  }
+);
+````
+
 ### `apply_filters( 'zerospam_types', array $types )`
 
 Applied to the WordPress Zero Spam log types.
