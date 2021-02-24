@@ -59,6 +59,25 @@ add_filter(
 );
 ````
 
+### `apply_filters( 'zerospam_setting_sections', array $sections )`
+
+Applied to the WordPress Zero Spam available option sections.
+
+#### Parameters
+
+`$sections` _(string)_ Array of available sections.
+
+#### Example
+```php
+add_filter(
+  'zerospam_setting_sections',
+  function( $sections ) {
+    // Alter the sections here.
+    return $sections;
+  }
+);
+````
+
 ## Action Reference
 
 ### `do_action( 'zerospam_loaded' )`
