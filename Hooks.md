@@ -78,6 +78,25 @@ add_filter(
 );
 ````
 
+### `apply_filters( 'zerospam_countries', array $countries )`
+
+Applied to the list of countries.
+
+#### Parameters
+
+`$countries` _(array)_ Available countries.
+
+#### Example
+```php
+add_filter(
+  'zerospam_countries',
+  function( $countries ) {
+    // Alter the countries array here.
+    return $countries;
+  }
+);
+````
+
 ## Action Reference
 
 ### `do_action( 'zerospam_loaded' )`
