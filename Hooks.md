@@ -1,5 +1,25 @@
 ## Filter Reference
 
+### `apply_filters( 'zerospam_detection_message', string $message, string $setting_msg_key = false )`
+
+Applied to the detection message.
+
+#### Parameters
+
+* `$message` _(string)_ The detection message.
+* `$setting_msg_key` _(string)_ Setting message key.
+
+#### Example
+```php
+add_filter(
+  'zerospam_detection_message',
+  function( $message, $setting_msg_key ) {
+    // Alter the message here.
+    return $message;
+  }
+);
+````
+
 ### `apply_filters( 'zerospam_get_ip', string $ip )`
 
 Applied to the IP address used by WordPress Zero Spam.
