@@ -1,4 +1,4 @@
-# WordPress Zero Spam User Guide
+# User Guide
 
 Thanks for choosing [WordPress Zero Spam](https://wordpress.org/plugins/zero-spam/) to protect your site from malicious and spam. It takes less than a minute to easily install, configure, and protect your website from these attacks.
 
