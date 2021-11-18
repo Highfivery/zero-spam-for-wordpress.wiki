@@ -9,7 +9,8 @@ Once installed and activated, you'll see an admin notice that'll allow you quick
 ### General Settings
 
 * **Use Recommended Settings** - This will override &amp; update all settings using the typical configuration.
-* **Usage Data Sharing** - When enabled, you'll be contributing to [Zero Spam's detection database](https://www.zerospam.org/) and help prevent attacks. [Learn more](https://github.com/bmarshall511/wordpress-zero-spam/wiki/FAQ#what-data-is-shared-when-usage-data-sharing-is-enabled). 
+* **Usage Data Sharing** - When enabled, you'll contribute to [our detection database](https://www.zerospam.org/) &amp; help prevent attacks. [Learn more](https://github.com/bmarshall511/wordpress-zero-spam/wiki/FAQ#what-data-is-shared-when-usage-data-sharing-is-enabled). 
+* **Dashboard Widget Visibility** - Determines which user roles have access to the dashboard widget.
 
 ## WP-CLI Commands
 
