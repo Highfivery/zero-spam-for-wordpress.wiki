@@ -1,5 +1,3 @@
-# Frequently Asked Questions (FAQ)
-
 ## What data is shared when _Usage Data Sharing_ is enabled?
 
 The only data that's shared is the offending IP address, offense type (registration, comment, etc.), and basic site information like the name, URL, and site email. Emails are never shared with other parties and used only to help support requests. No personal data is shared. However, the user's IP address may be considered personal data under [GDPR](https://ico.org.uk/for-organisations/guide-to-data-protection/guide-to-the-general-data-protection-regulation-gdpr/key-definitions/what-is-personal-data/) and [CCPA](https://oag.ca.gov/privacy/ccpa).
