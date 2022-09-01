@@ -1,3 +1,14 @@
+## What plugins are support by Zero Spam for WordPress?
+
+* Protects comments, user registration &amp; login forms
+* Protects [GiveWP](https://givewp.com/ref/1118/) forms & helps prevent testing stolen credit cards
+* Protects [Contact Form 7](https://wordpress.org/plugins/contact-form-7/) form submissions
+* Protects [Gravity Forms](https://www.gravityforms.com/), [Contact Form 7](https://wordpress.org/plugins/contact-form-7/), [WPForms](https://wordpress.org/plugins/wpforms-lite/), [Formidable Form Builder](https://wordpress.org/plugins/formidable/) & [Fluent Forms](https://wordpress.org/plugins/fluentform/) forms
+* Protects [MemberPress](https://memberpress.com/) & [WooCommerce](https://wordpress.org/plugins/woocommerce/) registrations
+* Protects [Mailchimp for WordPress](https://wordpress.org/plugins/mailchimp-for-wp/) sign-ups
+* and **can be integrated into any existing theme or plugin**
+
+
 ## What data is shared when _Usage Data Sharing_ is enabled?
 
 * the offending IP and/or email address, 
