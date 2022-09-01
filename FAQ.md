@@ -1,4 +1,4 @@
-## What plugins are support by Zero Spam for WordPress?
+## What plugins are supported by Zero Spam for WordPress?
 
 * Protects comments, user registration &amp; login forms
 * Protects [GiveWP](https://givewp.com/ref/1118/) forms & helps prevent testing stolen credit cards
