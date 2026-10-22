@@ -19,11 +19,29 @@ If a legitimate visitor is blocked, open *Dashboard → Zero Spam → Log* to se
 
 ## I blocked myself. How do I get back in?
 
-Define `ZEROSPAM_RESCUE_KEY` in `wp-config.php` and visit any page with `?zerospam_rescue={YOUR_KEY}`; all checks are bypassed in that browser for one hour so you can log in and add your IP to **IP Whitelist**. Logged-in users are never blocked. Without the key, rename `wp-content/plugins/zero-spam` over FTP to disable the plugin, log in, then rename it back.
+Try these in order:
+
+1. **Email yourself a rescue link (5.7.14).** On the blocked page, open **Help for site owners**, enter the email address of an administrator account and press **Email me a rescue link**. Open the link in that email (on any device) and press **Let me back in**. That browser is let in for one hour, so you can log in and add your IP to **IP Whitelist** in *Settings → Zero Spam*. The link works once and expires after 15 minutes. If the address isn't an administrator's, nothing is sent, and the page says the same either way. Logged-in users are never blocked.
+2. **Use the rescue key.** Define `ZEROSPAM_RESCUE_KEY` in `wp-config.php` (for example `define( 'ZEROSPAM_RESCUE_KEY', 'a-long-random-secret' );`) and visit any page with `?zerospam_rescue={YOUR_KEY}`, such as `https://example.com/wp-login.php?zerospam_rescue=a-long-random-secret`. All checks are bypassed in that browser for one hour.
+3. **Rename the plugin.** If neither works (for example your site can't send email, or you use an `.htaccess` block method), rename `wp-content/plugins/zero-spam` to `zero-spam-disabled` over FTP, log in, then rename it back.
+
+Since 5.7.14, activating or updating Zero Spam also saves your current IP address (public addresses only) as one it never locks out. Visitors from that address are still checked for spam. You can see and remove these addresses under **IP Whitelist** in *Settings → Zero Spam*. Developers can turn this off with the [`zerospam_admin_safe_ip_enabled`](Hooks#zerospam_admin_safe_ip_enabled) filter, or hide the rescue form with [`zerospam_rescue_form_enabled`](Hooks#zerospam_rescue_form_enabled).
+
+**If every visitor, you included, suddenly sees "Your IP has been flagged as spam/malicious"**, your site is probably behind a CDN, load balancer or proxy (for example Hostinger CDN or Sucuri) that Zero Spam doesn't know about, so every visitor appears with the proxy's address. Get back in with one of the options above, then add the proxy's addresses under **Trusted Proxy IPs**; see the next question.
+
+## My site is behind Cloudflare or another CDN. Does Zero Spam see the real visitor IP?
+
+**Yes.** Cloudflare is recognised automatically. For any other CDN, load balancer or reverse proxy, list its IP addresses or ranges under *Settings → Zero Spam → Settings → Trusted Proxy IPs*, one per line (for example `203.0.113.0/24`), including internal hops such as a load balancer. Your host can tell you what they are. Behind both Cloudflare and your own proxy, your proxy must pass on Cloudflare's `CF-Connecting-IP` header.
+
+Zero Spam only reads forwarded IP headers when the connection comes from one of those addresses, so visitors can't fake their IP. If many visitors appear to share one IP address, Zero Spam shows administrators a warning on its screens so you know to check this setting. Developers can add proxies with the [`zerospam_trusted_proxies`](Hooks#zerospam_trusted_proxies) filter.
+
+## Does Zero Spam work with two-step login plugins like Defender Pro or Two Factor?
+
+**Yes, since 5.7.14.** Zero Spam checks the username and password step of the login as before. Once that step succeeds, the later steps of the same login (such as entering a two-factor code from WPMU DEV Defender Pro or the Two Factor plugin) are not checked again. An expired or already-used page key, for example from a cached login page or the back button, no longer blocks the login with "Your IP has been flagged as spam/malicious": the visitor is let through, or asked to try again. Developers with custom login flows can use the [`zerospam_login_skip_check`](Hooks#zerospam_login_skip_check) filter.
 
 ## Why can't I access `wp-login.php` or XML-RPC any more?
 
-Since 5.7.1 the plugin also blocks `wp-login.php` and `xmlrpc.php` for blocked IPs. Check your IP's reputation or use the rescue key above.
+Since 5.7.1 the plugin also blocks `wp-login.php` and `xmlrpc.php` for blocked IPs. Check your IP's reputation, or use the emailed rescue link on the blocked page or the rescue key (see above) to log in and whitelist your IP.
 
 ## What data is shared when *Usage Data Sharing* is enabled?
 

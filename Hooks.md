@@ -1,6 +1,8 @@
-Zero Spam for WordPress provides WordPress filters and actions so other plugins, themes and must-use plugins can change how it works without editing its files. You can identify visitors behind your own proxies, add your own block checks and form checks, add settings, control who sees admin screens, change what the REST API exposes, change log entries, and respond to detections or multisite settings changes. Most hooks start with `zerospam_`. A few older and REST hooks start with `zero_spam_`. This page covers **version 5.7.13** and lists every hook the plugin fires: **36 filters and 20 actions**. Each entry gives the file it fires from, so you can read the code around it.
+Zero Spam for WordPress provides WordPress filters and actions so other plugins, themes and must-use plugins can change how it works without editing its files. You can identify visitors behind your own proxies, add your own block checks and form checks, add settings, control who sees admin screens, change what the REST API exposes, change log entries, and respond to detections or multisite settings changes. Most hooks start with `zerospam_`. A few older and REST hooks start with `zero_spam_`. This page covers **version 5.7.14** and lists every hook the plugin fires: **44 filters and 21 actions**. Each entry gives the file it fires from, so you can read the code around it.
 
 > **Changes since the previous version of this page**
+> - 5.7.14 adds nine hooks: the login filters [`zerospam_login_skip_check`](#zerospam_login_skip_check) and [`zerospam_login_intent_ttl`](#zerospam_login_intent_ttl) and the action [`zerospam_login_checks_waived`](#zerospam_login_checks_waived); the visitor IP filters [`zerospam_allow_private_forwarded_ip`](#zerospam_allow_private_forwarded_ip) and [`zerospam_shared_ip_warning`](#zerospam_shared_ip_warning); and the lockout filters [`zerospam_rescue_form_enabled`](#zerospam_rescue_form_enabled), [`zerospam_rescue_email_via_cron`](#zerospam_rescue_email_via_cron), [`zerospam_admin_safe_ip_enabled`](#zerospam_admin_safe_ip_enabled) and [`zerospam_htaccess_file`](#zerospam_htaccess_file).
+> - In 5.7.14 [`zerospam_trusted_proxies`](#zerospam_trusted_proxies) accepts CIDR ranges and also decides which forwarded headers set the visitor's IP address, and `User::get_ip()` no longer reads forwarded headers from visitors that aren't behind a trusted proxy (see [`zerospam_get_ip`](#zerospam_get_ip)).
 > - `zerospam_loaded` and `zerospam_init` no longer exist. Use the WordPress `plugins_loaded` or `init` actions.
 > - Each `zerospam_types` entry is now an array (`label`, optional `color`), not a string.
 > - In 5.7.9 the WooCommerce filters `zerospam_process_woocommerce_registration` and `zerospam_process_woocommerce_checkout` were renamed to `zerospam_preprocess_woocommerce_registration` and `zerospam_preprocess_woocommerce_checkout`.
@@ -9,15 +11,18 @@ Zero Spam for WordPress provides WordPress filters and actions so other plugins,
 
 - [Priorities](#priorities)
 - **Filters**
-  - [IP address and access](#filters-ip-address-and-access): [`zerospam_get_ip`](#zerospam_get_ip), [`zerospam_trusted_proxies`](#zerospam_trusted_proxies), [`zerospam_trust_country_headers`](#zerospam_trust_country_headers), [`zerospam_cloudflare_ip_ranges`](#zerospam_cloudflare_ip_ranges), [`zerospam_access_checks`](#zerospam_access_checks), [`zero_spam_ip_address_details`](#zero_spam_ip_address_details)
+  - [IP address and access](#filters-ip-address-and-access): [`zerospam_get_ip`](#zerospam_get_ip), [`zerospam_trusted_proxies`](#zerospam_trusted_proxies), [`zerospam_allow_private_forwarded_ip`](#zerospam_allow_private_forwarded_ip), [`zerospam_shared_ip_warning`](#zerospam_shared_ip_warning), [`zerospam_trust_country_headers`](#zerospam_trust_country_headers), [`zerospam_cloudflare_ip_ranges`](#zerospam_cloudflare_ip_ranges), [`zerospam_access_checks`](#zerospam_access_checks), [`zero_spam_ip_address_details`](#zero_spam_ip_address_details)
   - [Settings](#filters-settings): [`zerospam_settings`](#zerospam_settings), [`zerospam_setting_sections`](#zerospam_setting_sections)
   - [Detection and forms](#filters-detection-and-forms): [`zerospam_preprocess_*`](#zerospam_preprocess_), [`zerospam_excluded_fields`](#zerospam_excluded_fields), [`zerospam_davidwalsh_selectors`](#zerospam_davidwalsh_selectors), [`zerospam_detection_message`](#zerospam_detection_message), [`zerospam_detection_title`](#zerospam_detection_title), [`zerospam_types`](#zerospam_types), [`zerospam_failed_types`](#zerospam_failed_types)
+  - [Login](#filters-login): [`zerospam_login_skip_check`](#zerospam_login_skip_check), [`zerospam_login_intent_ttl`](#zerospam_login_intent_ttl)
+  - [Lockout rescue and .htaccess](#filters-lockout-rescue-and-htaccess): [`zerospam_rescue_form_enabled`](#zerospam_rescue_form_enabled), [`zerospam_rescue_email_via_cron`](#zerospam_rescue_email_via_cron), [`zerospam_admin_safe_ip_enabled`](#zerospam_admin_safe_ip_enabled), [`zerospam_htaccess_file`](#zerospam_htaccess_file)
   - [Admin screens](#filters-admin-screens): [`zerospam_display_promo_notice`](#zerospam_display_promo_notice), [`zerospam_dashboard_widget_visible`](#zerospam_dashboard_widget_visible), [`zerospam_setting_field_disabled`](#zerospam_setting_field_disabled), [`zerospam_documentation_sections`](#zerospam_documentation_sections)
   - [REST API](#filters-rest-api): [`zero_spam_rest_settings_read_capability`](#zero_spam_rest_settings_read_capability), [`zero_spam_rest_settings_update_capability`](#zero_spam_rest_settings_update_capability), [`zero_spam_rest_settings_whitelist`](#zero_spam_rest_settings_whitelist)
   - [Logging](#filters-logging): [`zerospam_log_record`](#zerospam_log_record)
   - [Other filters](#filters-other): [`zerospam_countries`](#zerospam_countries)
 - **Actions**
   - [Detections](#actions-detections): [`zero_spam_flagged_attempt`](#zero_spam_flagged_attempt), [`zero_spam_detection`](#zero_spam_detection), [`zerospam_share_detection`](#zerospam_share_detection)
+  - [Login](#actions-login): [`zerospam_login_checks_waived`](#zerospam_login_checks_waived)
   - [Network settings (multisite)](#actions-network-settings-multisite): [`zerospam_network_setting_enforced`](#zerospam_network_setting_enforced), [`zerospam_network_setting_overridden`](#zerospam_network_setting_overridden), [`zerospam_network_setting_default`](#zerospam_network_setting_default), [`zerospam_network_settings_applied`](#zerospam_network_settings_applied)
   - [Settings page](#actions-settings-page): [`zerospam_settings_page_top`](#zerospam_settings_page_top), [`zerospam_setting_field_before`](#zerospam_setting_field_before), [`zerospam_setting_field_after`](#zerospam_setting_field_after)
   - [Promo notice](#actions-promo-notice): [`zerospam_promo_notice_displayed`](#zerospam_promo_notice_displayed), [`zerospam_promo_notice_dismissed`](#zerospam_promo_notice_dismissed), [`zerospam_promo_notice_clicked`](#zerospam_promo_notice_clicked)
@@ -60,17 +65,17 @@ apply_filters( 'zerospam_get_ip', string $ip )
 
 **Return:** `string`, a valid IPv4 or IPv6 address.
 
-Zero Spam checks these sources in order: `REMOTE_ADDR`, `HTTP_CF_CONNECTING_IP`, `HTTP_CLIENT_IP`, `HTTP_X_FORWARDED_FOR`, `HTTP_X_FORWARDED`, `HTTP_X_CLUSTER_CLIENT_IP`, `HTTP_FORWARDED_FOR`, `HTTP_FORWARDED`. `REMOTE_ADDR` comes first and is used whenever it holds a valid IP address, so the forwarded headers are read only when it doesn't. If your site is behind a proxy or CDN, either restore the visitor's IP address at the web server (for example with `mod_remoteip` or nginx `real_ip`) or use this filter. When debug mode is on, the built-in Debug module also uses this filter (at priority 10) to replace the IP address with the **Debug IP** setting.
+Zero Spam starts from `REMOTE_ADDR`, the only value a visitor can't choose. Since 5.7.14, if `REMOTE_ADDR` isn't a trusted proxy (Cloudflare's ranges, the **Trusted Proxy IPs** setting or [`zerospam_trusted_proxies`](#zerospam_trusted_proxies)), it is the visitor's IP address and no forwarded header is read, so a visitor can't pick their own IP address with an `X-Forwarded-For` header. If it is a trusted proxy, Zero Spam uses the first usable value of `CF-Connecting-IP` (only from Cloudflare addresses), `X-Forwarded-For` (read from the right, skipping trusted proxies), `X-Real-IP` and `True-Client-IP`. Forwarded values must be valid public addresses unless [`zerospam_allow_private_forwarded_ip`](#zerospam_allow_private_forwarded_ip) says otherwise, and `REMOTE_ADDR` is used when none is usable. IPv4-mapped IPv6 addresses (`::ffff:192.0.2.1`) are treated as the IPv4 address they carry. The detection is cached for the request; this filter has the last word and runs on every call. When debug mode is on, the built-in Debug module also uses this filter (at priority 10) to replace the IP address with the **Debug IP** setting.
+
+For a CDN or load balancer, list its addresses under **Trusted Proxy IPs** (or use `zerospam_trusted_proxies`) instead of writing your own logic here. Use this filter for headers Zero Spam doesn't read.
 
 ```php
-// Use the Cloudflare visitor IP, but only for requests that come from Cloudflare.
+// Use a custom header, but only on requests that come from your own proxy.
 add_filter( 'zerospam_get_ip', function ( $ip ) {
 	$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	foreach ( \ZeroSpam\Core\Utilities::cloudflare_ip_ranges() as $range ) {
-		if ( \ZeroSpam\Core\Utilities::ip_in_range( $remote, $range ) && ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
-			$visitor = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
-			return rest_is_ip_address( $visitor ) ? $visitor : $ip;
-		}
+	if ( '203.0.113.10' === $remote && ! empty( $_SERVER['HTTP_X_MY_CLIENT_IP'] ) ) {
+		$visitor = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_MY_CLIENT_IP'] ) );
+		return rest_is_ip_address( $visitor ) ? $visitor : $ip;
 	}
 	return $ip;
 } );
@@ -78,25 +83,70 @@ add_filter( 'zerospam_get_ip', function ( $ip ) {
 
 ### `zerospam_trusted_proxies`
 
+> **Changed in 5.7.14** (filter added in 5.5.8)
+
 ```php
 apply_filters( 'zerospam_trusted_proxies', array $proxies )
 ```
 
-**Fires** when Zero Spam finds the visitor's IP address (`core/class-user.php`) and when it reads a country header set by a proxy (`Utilities::get_proxy_country_code()` in `core/class-utilities.php`).
+**Fires** once per request, when Zero Spam builds its list of trusted proxies (`User::trusted_proxies()` in `core/class-user.php`). The list decides whether Zero Spam reads forwarded headers for the visitor's IP address (see [`zerospam_get_ip`](#zerospam_get_ip)) and whether it trusts the country headers a proxy set (`Utilities::get_proxy_country_code()` in `core/class-utilities.php`).
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$proxies` | `string[]` | The IP addresses of your proxies. Each entry must match exactly, because CIDR ranges aren't supported. Default: empty array. |
+| `$proxies` | `string[]` | The entries of the **Trusted Proxy IPs** setting. Each is an IP address or a CIDR range, IPv4 or IPv6. |
 
-**Return:** `array` of IP address strings.
+**Return:** `array` of IP addresses and CIDR ranges.
 
-When a request's `REMOTE_ADDR` is in this list, Zero Spam trusts its `CF-IPCountry` and `X-Forwarded-Country` headers. Zero Spam also uses this list when it reads forwarded IP headers (see [`zerospam_get_ip`](#zerospam_get_ip)). The filter has existed since 5.5.8. Since 5.7.12 it also controls whether country headers are trusted.
+Add to the array rather than replacing it, so the entries of the setting are kept. Cloudflare's ranges are always trusted and don't need to be added (see [`zerospam_cloudflare_ip_ranges`](#zerospam_cloudflare_ip_ranges)). Invalid entries, and ranges broader than /8 (IPv4) or /32 (IPv6), are ignored. When a request's `REMOTE_ADDR` is in this list, Zero Spam trusts its forwarded IP headers and its `CF-IPCountry` and `X-Forwarded-Country` headers. Before 5.7.14 the filter accepted exact addresses only and applied to the country headers only.
 
 ```php
 add_filter( 'zerospam_trusted_proxies', function ( $proxies ) {
-	$proxies[] = '203.0.113.10'; // Load balancer.
+	$proxies[] = '203.0.113.10';     // Load balancer.
+	$proxies[] = '198.51.100.0/24';  // The CDN's address range.
 	return $proxies;
 } );
+```
+
+### `zerospam_allow_private_forwarded_ip`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_allow_private_forwarded_ip', bool $allow )
+```
+
+**Fires** when Zero Spam reads the visitor's IP address from a header a trusted proxy forwarded (`User::allow_private_forwarded_ip()` in `core/class-user.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$allow` | `bool` | Whether a private or reserved address can be the visitor's IP address. Default: `false`. |
+
+**Return:** `bool`. Return `true` to accept a private or reserved address (10.0.0.0/8, 192.168.0.0/16, fc00::/7, 127.0.0.1 and so on) forwarded by a trusted proxy. Only do this when your visitors really reach the proxy from a private network, such as an intranet. On a public site a private address in a forwarded header is almost always a mistake or a spoof, which is why it is ignored by default.
+
+```php
+// Intranet: visitors come through an internal reverse proxy.
+add_filter( 'zerospam_allow_private_forwarded_ip', '__return_true' );
+```
+
+### `zerospam_shared_ip_warning`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_shared_ip_warning', array|false $verdict )
+```
+
+**Fires** when Zero Spam decides whether to warn administrators that many visitors appear to share one IP address, which usually means a CDN or proxy it doesn't know about (`Shared_IP_Warning::get_verdict()` in `core/admin/class-sharedipwarning.php`). The check only runs on Zero Spam's settings and dashboard screens.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$verdict` | `array\|false` | `array( 'ip' => string, 'reason' => 'trusted_proxy'\|'shared_ip' )`, or `false` when there is nothing to warn about. `trusted_proxy` means recent detections were recorded with a trusted proxy's address; `shared_ip` means the latest detections all have the same address. |
+
+**Return:** `array|false`. Return `false` to never show the warning.
+
+```php
+// This site is single-user by design; the warning is noise.
+add_filter( 'zerospam_shared_ip_warning', '__return_false' );
 ```
 
 ### `zerospam_trust_country_headers`
@@ -127,7 +177,7 @@ add_filter( 'zerospam_trust_country_headers', '__return_true' );
 apply_filters( 'zerospam_cloudflare_ip_ranges', array $ranges )
 ```
 
-**Fires** when Zero Spam checks whether a request came from Cloudflare before it trusts the `CF-IPCountry` header (`Utilities::cloudflare_ip_ranges()` in `core/class-utilities.php`).
+**Fires** when Zero Spam checks whether a request came from Cloudflare before it trusts the `CF-Connecting-IP` or `CF-IPCountry` header (`Utilities::cloudflare_ip_ranges()` in `core/class-utilities.php`). Before 5.7.14 only `CF-IPCountry` was checked this way.
 
 | Parameter | Type | Description |
 |---|---|---|
@@ -462,6 +512,153 @@ add_filter( 'zerospam_failed_types', function ( $types ) {
 
 ---
 
+## Filters: Login
+
+### `zerospam_login_skip_check`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_login_skip_check', bool $skip, array $post, WP_User|WP_Error $user )
+```
+
+**Fires** while Zero Spam checks a login, on `wp_authenticate_user`, before it looks at the honeypot or the David Walsh key (`Login::process_form()` in `modules/login/class-login.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$skip` | `bool` | `true` when Zero Spam detected a later step of a login whose password step already succeeded, such as a two-factor code. Otherwise `false`. |
+| `$post` | `array` | The sanitized `$_POST` data. |
+| `$user` | `WP_User\|WP_Error` | The user being authenticated, or the error from an earlier callback. |
+
+**Return:** `bool`. Return `true` to skip the login honeypot and David Walsh checks, for example for your own login flow (SSO, a custom login endpoint or a multi-step login). Return `false` to force the checks on a request Zero Spam detected as a later step. IP block checks aren't affected. Every skip fires [`zerospam_login_checks_waived`](#zerospam_login_checks_waived).
+
+```php
+// Don't check logins that come from our single sign-on handler.
+add_filter( 'zerospam_login_skip_check', function ( $skip, $post, $user ) {
+	if ( isset( $post['my_sso_token'] ) && ! is_wp_error( $user ) ) {
+		return true;
+	}
+	return $skip;
+}, 10, 3 );
+```
+
+### `zerospam_login_intent_ttl`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_login_intent_ttl', int $ttl )
+```
+
+**Fires** when Zero Spam works out how long a login intent token stays valid (`Login::get_intent_ttl()` in `modules/login/class-login.php`). The token is set when the login page loads or a password step succeeds, and lets a login go through when the page's David Walsh key expired or was used up (a cached login page, the back button), as long as nothing in the request looks like spam.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$ttl` | `int` | Lifetime in seconds. Default: `600` (10 minutes). |
+
+**Return:** `int`. The value is clamped to between 60 and 3600 seconds, and a token never lives longer than one hour in total, however often it is renewed.
+
+```php
+// Give people 30 minutes to finish a slow two-step login.
+add_filter( 'zerospam_login_intent_ttl', function () {
+	return 30 * MINUTE_IN_SECONDS;
+} );
+```
+
+---
+
+## Filters: Lockout rescue and .htaccess
+
+### `zerospam_rescue_form_enabled`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_rescue_form_enabled', bool $enabled )
+```
+
+**Fires** when Zero Spam decides whether the blocked page offers the "Help for site owners" rescue form, which emails an administrator a one-time rescue link (`Rescue_Link::form_enabled()` in `core/class-rescuelink.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$enabled` | `bool` | Whether to offer the form. Default: `true`. |
+
+**Return:** `bool`. Return `false` to hide the form. Submissions then send nothing, so the rescue key and the other ways back in are the only options for a blocked administrator.
+
+```php
+add_filter( 'zerospam_rescue_form_enabled', '__return_false' );
+```
+
+### `zerospam_rescue_email_via_cron`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_rescue_email_via_cron', bool $use_cron )
+```
+
+**Fires** when a rescue email is queued (`Rescue_Link::schedule()` in `core/class-rescuelink.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$use_cron` | `bool` | `true` to send the email from a WP-Cron event, `false` to send it on `shutdown` at the end of the request. Default: `true`, unless `DISABLE_WP_CRON` is `true`. |
+
+**Return:** `bool`. Sending from WP-Cron keeps the blocked visitor's request fast. The link is created when the event runs, so its 15 minutes start then. A site that disables WP-Cron but runs `wp-cron.php` from a system cron can return `true` to keep sending from cron.
+
+```php
+// WP-Cron is disabled in wp-config.php but a system cron runs wp-cron.php every minute.
+add_filter( 'zerospam_rescue_email_via_cron', '__return_true' );
+```
+
+### `zerospam_admin_safe_ip_enabled`
+
+> **Since 5.7.14**
+
+```php
+apply_filters( 'zerospam_admin_safe_ip_enabled', bool $enabled, string $ip )
+```
+
+**Fires** when an administrator activates or updates Zero Spam, just before their IP address is saved as one Zero Spam never locks out (`Admin_Safe_IPs::protect_current_admin()` in `core/class-adminsafeips.php`). Only public addresses of administrators who reach the site directly or through a trusted proxy get this far. Visitors from a saved address are still checked for spam.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$enabled` | `bool` | Whether to save the address. Default: `true`. |
+| `$ip` | `string` | The administrator's IP address. |
+
+**Return:** `bool`. Return `false` to stop saving the address, for example on managed sites where administrators work from shared office or VPN addresses you don't want to exempt.
+
+```php
+add_filter( 'zerospam_admin_safe_ip_enabled', function ( $enabled, $ip ) {
+	// Never exempt the shared office network.
+	return \ZeroSpam\Core\Utilities::ip_in_range( $ip, '198.51.100.0/24' ) ? false : $enabled;
+}, 10, 2 );
+```
+
+### `zerospam_htaccess_file`
+
+> **Since 5.7.14.** Intended for tests.
+
+```php
+apply_filters( 'zerospam_htaccess_file', string $htaccess_file )
+```
+
+**Fires** when Zero Spam writes its deny rules for blocked IP addresses to `.htaccess`, if the **IP Block Method** setting is one of the `.htaccess` options (`Utilities::refresh_htaccess()` in `core/class-utilities.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$htaccess_file` | `string` | Full path of the file. Default: `.htaccess` in the WordPress home directory (`get_home_path()`). |
+
+**Return:** `string`, a full file path. This filter exists so automated tests can write the rules to a temporary file instead of the real one. Don't use it on a live site: Apache only reads the `.htaccess` file in the site's directory, so rules written anywhere else do nothing.
+
+```php
+// In a test: write the rules to a scratch file.
+add_filter( 'zerospam_htaccess_file', function () {
+	return sys_get_temp_dir() . '/zerospam-test.htaccess';
+} );
+```
+
+---
+
 ## Filters: Admin screens
 
 ### `zerospam_display_promo_notice`
@@ -755,6 +952,34 @@ add_action( 'zerospam_share_detection', function ( $details ) {
 		do_action( 'my_plugin_honeypot_hit', $details['type'] );
 	}
 } );
+```
+
+---
+
+## Actions: Login
+
+### `zerospam_login_checks_waived`
+
+> **Since 5.7.14**
+
+```php
+do_action( 'zerospam_login_checks_waived', string $reason, WP_User|WP_Error $user, array $post )
+```
+
+**Fires** when Zero Spam let a login through without the honeypot and David Walsh checks (`Login::checks_waived()` in `modules/login/class-login.php`). Waived logins aren't written to the detection log, which only records blocked attempts. With `WP_DEBUG` on, the reason (and nothing else) goes to Zero Spam's debug log.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$reason` | `string` | `second_step` (a later step of a login whose password step succeeded), `skipped_by_filter` ([`zerospam_login_skip_check`](#zerospam_login_skip_check) returned `true`) or `bypassed_by_intent` (the page's fields were missing or had lapsed, and the visitor had a valid login intent token). |
+| `$user` | `WP_User\|WP_Error` | The user being authenticated, or the error from an earlier callback. |
+| `$post` | `array` | The sanitized `$_POST` data. |
+
+```php
+add_action( 'zerospam_login_checks_waived', function ( $reason, $user, $post ) {
+	if ( 'skipped_by_filter' === $reason ) {
+		error_log( 'Zero Spam skipped a login check for our custom flow.' );
+	}
+}, 10, 3 );
 ```
 
 ---

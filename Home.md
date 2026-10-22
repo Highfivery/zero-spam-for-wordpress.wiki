@@ -23,13 +23,18 @@ Protection for a third-party plugin is only loaded while that plugin is active.
 
 ## Locked out?
 
-Define a rescue key in `wp-config.php`:
+Try these in order (details in the [FAQ](FAQ#i-blocked-myself-how-do-i-get-back-in)):
 
-```php
-define( 'ZEROSPAM_RESCUE_KEY', 'a-long-random-secret' );
-```
+1. **Emailed rescue link.** On the blocked page, open **Help for site owners**, enter an administrator's email address and press **Email me a rescue link**. Open the link and press **Let me back in** to bypass all checks in that browser for one hour.
+2. **Rescue key.** Define `ZEROSPAM_RESCUE_KEY` in `wp-config.php`, then visit any page with `?zerospam_rescue=your-key`:
 
-Then visit any page with `?zerospam_rescue=a-long-random-secret`. All checks are bypassed in that browser for one hour so you can log in and add your IP to **IP Whitelist**. Logged-in users are never blocked.
+   ```php
+   define( 'ZEROSPAM_RESCUE_KEY', 'a-long-random-secret' );
+   ```
+
+3. **Rename the plugin folder.** Rename `wp-content/plugins/zero-spam` over FTP, log in, then rename it back.
+
+Once in, add your IP to **IP Whitelist**. The IP address of the administrator who activates or updates the plugin is saved automatically and never locked out; you can see it under *Settings → Zero Spam → IP Whitelist*. Logged-in users are never blocked.
 
 ## Multisite
 
