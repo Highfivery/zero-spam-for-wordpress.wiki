@@ -1,48 +1,64 @@
-## What plugins are supported by Zero Spam for WordPress?
+# FAQ
 
-* Protects comments, user registration &amp; login forms
-* Protects [GiveWP](https://givewp.com/ref/1118/) forms & helps prevent testing stolen credit cards
-* Protects [Contact Form 7](https://wordpress.org/plugins/contact-form-7/) form submissions
-* Protects [Gravity Forms](https://www.gravityforms.com/), [Contact Form 7](https://wordpress.org/plugins/contact-form-7/), [WPForms](https://wordpress.org/plugins/wpforms-lite/), [Formidable Form Builder](https://wordpress.org/plugins/formidable/) & [Fluent Forms](https://wordpress.org/plugins/fluentform/) forms
-* Protects [MemberPress](https://memberpress.com/) & [WooCommerce](https://wordpress.org/plugins/woocommerce/) registrations
-* Protects [Mailchimp for WordPress](https://wordpress.org/plugins/mailchimp-for-wp/) sign-ups
-* and **can be integrated into any existing theme or plugin**
+## Which plugins does Zero Spam for WordPress protect?
 
+* WordPress comments, user registration and login forms (and `wp-login.php` / XML-RPC for blocked IPs)
+* [Gravity Forms](https://www.gravityforms.com/), [Contact Form 7](https://wordpress.org/plugins/contact-form-7/), [WPForms](https://wordpress.org/plugins/wpforms-lite/), [Formidable Forms](https://wordpress.org/plugins/formidable/), [Fluent Forms](https://wordpress.org/plugins/fluentform/), [Elementor Pro](https://elementor.com/) forms, and [wpDiscuz](https://wordpress.org/plugins/wpdiscuz/) comment forms through the David Walsh check
+* [WooCommerce](https://wordpress.org/plugins/woocommerce/) registration and checkout
+* [GiveWP](https://givewp.com/ref/1118/) donation forms (helps stop stolen-card testing)
+* [ProfilePress](https://wordpress.org/plugins/wp-user-avatar/) registrations
+* [Mailchimp for WordPress](https://wordpress.org/plugins/mailchimp-for-wp/) sign-ups
 
-## What data is shared when _Usage Data Sharing_ is enabled?
+Any theme or plugin can integrate through the [hooks](Hooks).
 
-* the offending IP and/or email address, 
-* offense type (registration, comment, etc.), 
-* and basic site information like the name, URL, and site email. 
+## Does Zero Spam for WordPress block user IPs?
 
-Site emails are never shared with other parties and are used to help support requests & provide important announcements. No personal data is shared. However, the user's IP address may be considered personal data under [GDPR](https://ico.org.uk/for-organisations/guide-to-data-protection/guide-to-the-general-data-protection-regulation-gdpr/key-definitions/what-is-personal-data/) and [CCPA](https://oag.ca.gov/privacy/ccpa).
+**Not on its own.** Visitors are blocked only when the site admin blocked them (an IP or a location) or when they appear on an enabled reputation list: [Stop Forum Spam](https://www.stopforumspam.com/), [Project Honeypot](https://www.projecthoneypot.org/) or the [Zero Spam](https://www.zerospam.org) Enhanced Protection service.
 
-## Does WordPress Zero Spam block user IPs?
+If a legitimate visitor is blocked, open *Dashboard → Zero Spam → Log* to see why. You can relax the confidence thresholds of the reputation checks or turn them off.
 
-**Not by itself.** WordPress Zero Spam does not block IP addresses by itself. Visitors that are getting blocked have either been manually blocked by the site admin or appear in one of the IP blacklists like [Stop Forum Spam](https://www.stopforumspam.com/), [Project Honeypot](https://www.projecthoneypot.org/), or the [Zero Spam IP database](https://www.zerospam.org/).
+## I blocked myself. How do I get back in?
 
-If a legitimate user is getting blocked, check the Log (*Admin > Dashboard > Zero Spam > Log*) to get further details why they were blocked. You can adjust how strict the 3rd-party blacklist checks are or disable those if you find that your users are prone to being flagged as spam/malicious.
+Define `ZEROSPAM_RESCUE_KEY` in `wp-config.php` and visit any page with `?zerospam_rescue={YOUR_KEY}`; all checks are bypassed in that browser for one hour so you can log in and add your IP to **IP Whitelist**. Logged-in users are never blocked. Without the key, rename `wp-content/plugins/zero-spam` over FTP to disable the plugin, log in, then rename it back.
 
-## Does WordPress Zero Spam protect Jetpack comments?
+## Why can't I access `wp-login.php` or XML-RPC any more?
 
-**No.** WordPress Zero Spam is unable to integrate Jetpack. For more information, see [https://wordpress.org/support/topic/incompatible-with-jetpack-comments](https://wordpress.org/support/topic/incompatible-with-jetpack-comments).
+Since 5.7.1 the plugin also blocks `wp-login.php` and `xmlrpc.php` for blocked IPs. Check your IP's reputation or use the rescue key above.
 
-## How do I boost the performance of WordPress Zero Spam? 
+## What data is shared when *Usage Data Sharing* is enabled?
 
-**Enabled caching.** Caching is highly recommended and will prevent repeated calls to third-party API and access checks on each page visit.
+* the offending IP address and/or email address,
+* the detection type (comment, registration, login, …),
+* and basic site information: name, URL and site email.
 
-You can also adjust the cache and API timeout settings in admin depending on your server and specific needs.
+Site emails are never shared with other parties; they are used for support and important announcements. No other personal data is shared, but an IP address may count as personal data under [GDPR](https://ico.org.uk/for-organisations/guide-to-data-protection/guide-to-the-general-data-protection-regulation-gdpr/key-definitions/what-is-personal-data/) and [CCPA](https://oag.ca.gov/privacy/ccpa). Reports are queued and sent in batches by a single scheduled task.
 
-## What WordPress Zero Spam WP-CLI commands are available?
+## Does Zero Spam for WordPress check Jetpack comments?
 
-* `wp zerospam autoconfigure` &mdash; Auto-configures with recommended settings.
-* `wp zerospam settings` &mdash; Displays all plugin settings.
-* `wp zerospam set --[SETTING_KEY]=[VALUE]` &mdash; Updates a plugin setting.
+**No.** There is no Jetpack comments integration; see [this support topic](https://wordpress.org/support/topic/incompatible-with-jetpack-comments).
 
-## Are you getting a `ftp_fget` PHP warning?
+## How do I keep the plugin fast?
 
-Some hosts have issues with they way they access files. If you're seeing a `ftp_fget` PHP notice, setting the `FS_METHOD` constant to `direct` in `wp-config.php` above the line `/* That's all, stop editing! Happy Pressing. */` should solve the problem:
+Enable caching. Reputation results and geolocation lookups are cached so repeat visitors do not trigger new API calls; you can adjust the cache and API timeout settings on each provider's tab. On busy sites, lower **Maximum Log Entries** or turn off **Log Blocked IPs**.
 
-`define('FS_METHOD', 'direct');`
+## Does Zero Spam support WP-CLI and a REST API?
 
-If hosting with Pantheon, see their [known issues page](https://pantheon.io/docs/plugins-known-issues#define-fs_method) for more information and what to do to resolve it with their `$_ENV['PANTHEON_ENVIRONMENT']` variable check.
+Yes. The [User Guide](Home) lists every `wp zerospam` command and the `zero-spam/v1` REST routes, and the plugin's *Settings → Zero Spam → Documentation* tab has full examples, including Application Password setup.
+
+## Can I manage settings for a whole multisite network?
+
+Yes. Network-activate the plugin, then use *Network Admin → Settings → Zero Spam Network* to set defaults, lock settings, apply them to sites, compare sites and manage templates. Locked settings cannot be changed by site administrators, through the settings page, the REST API or WP-CLI. Saving a site's settings keeps only the values that differ from the network's, so later changes to network defaults still reach the site.
+
+## Are you getting an `ftp_fget` PHP warning?
+
+Some hosts have trouble with the way WordPress accesses files. Add this to `wp-config.php` above `/* That's all, stop editing! Happy Pressing. */`:
+
+```php
+define( 'FS_METHOD', 'direct' );
+```
+
+On Pantheon, see their [known issues page](https://pantheon.io/docs/plugins-known-issues#define-fs_method) for the `$_ENV['PANTHEON_ENVIRONMENT']` variant.
+
+## Where do I report a security issue?
+
+Through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/zero-spam), which validates and triages reports. Please do not open a public GitHub issue for security bugs.
