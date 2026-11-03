@@ -1,11 +1,17 @@
-Zero Spam for WordPress provides WordPress filters and actions so other plugins, themes and must-use plugins can change how it works without editing its files. You can identify visitors behind your own proxies, add your own block checks and form checks, add settings, control who sees admin screens, change what the REST API exposes, change log entries, and respond to detections or multisite settings changes. Most hooks start with `zerospam_`. A few older and REST hooks start with `zero_spam_`. This page covers **version 5.7.14** and lists every hook the plugin fires: **44 filters and 21 actions**. Each entry gives the file it fires from, so you can read the code around it.
+Zero Spam for WordPress provides WordPress filters and actions so other plugins, themes and must-use plugins can change how it works without editing its files. You can identify visitors behind your own proxies, add your own block checks and form checks, add settings, change the blocked page, change what the REST API exposes, change log entries, and respond to detections or multisite settings changes. Most hooks start with `zerospam_`. A few older and REST hooks start with `zero_spam_`. This page covers **version 6.0.0** and lists every hook the plugin fires: **44 filters and 14 actions**, plus the [deprecated hooks](#deprecated-hooks) that no longer fire. Each entry gives the file it fires from, so you can read the code around it.
 
-> **Changes since the previous version of this page**
-> - 5.7.14 adds nine hooks: the login filters [`zerospam_login_skip_check`](#zerospam_login_skip_check) and [`zerospam_login_intent_ttl`](#zerospam_login_intent_ttl) and the action [`zerospam_login_checks_waived`](#zerospam_login_checks_waived); the visitor IP filters [`zerospam_allow_private_forwarded_ip`](#zerospam_allow_private_forwarded_ip) and [`zerospam_shared_ip_warning`](#zerospam_shared_ip_warning); and the lockout filters [`zerospam_rescue_form_enabled`](#zerospam_rescue_form_enabled), [`zerospam_rescue_email_via_cron`](#zerospam_rescue_email_via_cron), [`zerospam_admin_safe_ip_enabled`](#zerospam_admin_safe_ip_enabled) and [`zerospam_htaccess_file`](#zerospam_htaccess_file).
-> - In 5.7.14 [`zerospam_trusted_proxies`](#zerospam_trusted_proxies) accepts CIDR ranges and also decides which forwarded headers set the visitor's IP address, and `User::get_ip()` no longer reads forwarded headers from visitors that aren't behind a trusted proxy (see [`zerospam_get_ip`](#zerospam_get_ip)).
-> - `zerospam_loaded` and `zerospam_init` no longer exist. Use the WordPress `plugins_loaded` or `init` actions.
-> - Each `zerospam_types` entry is now an array (`label`, optional `color`), not a string.
-> - In 5.7.9 the WooCommerce filters `zerospam_process_woocommerce_registration` and `zerospam_process_woocommerce_checkout` were renamed to `zerospam_preprocess_woocommerce_registration` and `zerospam_preprocess_woocommerce_checkout`.
+*Zero Spam → Help → Hooks and REST* in your site lists the most used hooks with a one-line description; this page is the full reference. For the REST API, see [REST API](REST-API).
+
+> **Changes in 6.0.0**
+> - The 5.x admin screens were replaced, so nine hooks they fired no longer fire and are [deprecated](#deprecated-hooks) (removed in 7.0): `zerospam_settings_page_top`, `zerospam_setting_field_before`, `zerospam_setting_field_after`, `zerospam_setting_field_disabled`, `zerospam_google_map`, `zerospam_display_promo_notice`, `zerospam_promo_notice_displayed`, `zerospam_promo_notice_dismissed` and `zerospam_promo_notice_clicked`. A callback on one raises a deprecation notice in the admin.
+> - The 5.x screens' 14 AJAX actions and 4 form handlers are [deprecated shims](#deprecated-ajax-actions-and-form-handlers), removed in 6.1.
+> - New filters: [`zerospam_block_page_template`](#zerospam_block_page_template) and [`zerospam_news_feed_enabled`](#zerospam_news_feed_enabled).
+> - [`zerospam_settings`](#zerospam_settings) entries accept new optional keys (`default`, `secret`, `lockable`, `area`, `group`, `depends_on`, `order`) that place a setting in the 6.0 admin.
+> - [`zero_spam_rest_settings_whitelist`](#zero_spam_rest_settings_whitelist) now also runs with every setting of the registry.
+> - [`zerospam_types`](#zerospam_types) and [`zerospam_failed_types`](#zerospam_failed_types) label detections on *Zero Spam → Activity*; a type's `color` is no longer used.
+> - [`zerospam_detection_title`](#zerospam_detection_title) is no longer applied by Zero Spam itself: the blocked comment page now uses the blocked page templates.
+>
+> Earlier changes: 5.7.14 added nine login, visitor IP and lockout hooks and made [`zerospam_trusted_proxies`](#zerospam_trusted_proxies) accept CIDR ranges; `zerospam_loaded` and `zerospam_init` were removed (use `plugins_loaded` or `init`); in 5.7.9 the WooCommerce filters `zerospam_process_woocommerce_*` were renamed `zerospam_preprocess_woocommerce_*`.
 
 ## Contents
 
@@ -15,8 +21,8 @@ Zero Spam for WordPress provides WordPress filters and actions so other plugins,
   - [Settings](#filters-settings): [`zerospam_settings`](#zerospam_settings), [`zerospam_setting_sections`](#zerospam_setting_sections)
   - [Detection and forms](#filters-detection-and-forms): [`zerospam_preprocess_*`](#zerospam_preprocess_), [`zerospam_excluded_fields`](#zerospam_excluded_fields), [`zerospam_davidwalsh_selectors`](#zerospam_davidwalsh_selectors), [`zerospam_detection_message`](#zerospam_detection_message), [`zerospam_detection_title`](#zerospam_detection_title), [`zerospam_types`](#zerospam_types), [`zerospam_failed_types`](#zerospam_failed_types)
   - [Login](#filters-login): [`zerospam_login_skip_check`](#zerospam_login_skip_check), [`zerospam_login_intent_ttl`](#zerospam_login_intent_ttl)
-  - [Lockout rescue and .htaccess](#filters-lockout-rescue-and-htaccess): [`zerospam_rescue_form_enabled`](#zerospam_rescue_form_enabled), [`zerospam_rescue_email_via_cron`](#zerospam_rescue_email_via_cron), [`zerospam_admin_safe_ip_enabled`](#zerospam_admin_safe_ip_enabled), [`zerospam_htaccess_file`](#zerospam_htaccess_file)
-  - [Admin screens](#filters-admin-screens): [`zerospam_display_promo_notice`](#zerospam_display_promo_notice), [`zerospam_dashboard_widget_visible`](#zerospam_dashboard_widget_visible), [`zerospam_setting_field_disabled`](#zerospam_setting_field_disabled), [`zerospam_documentation_sections`](#zerospam_documentation_sections)
+  - [Blocked page, lockout rescue and .htaccess](#filters-blocked-page-lockout-rescue-and-htaccess): [`zerospam_block_page_template`](#zerospam_block_page_template), [`zerospam_rescue_form_enabled`](#zerospam_rescue_form_enabled), [`zerospam_rescue_email_via_cron`](#zerospam_rescue_email_via_cron), [`zerospam_admin_safe_ip_enabled`](#zerospam_admin_safe_ip_enabled), [`zerospam_htaccess_file`](#zerospam_htaccess_file)
+  - [Admin screens](#filters-admin-screens): [`zerospam_dashboard_widget_visible`](#zerospam_dashboard_widget_visible), [`zerospam_documentation_sections`](#zerospam_documentation_sections), [`zerospam_news_feed_enabled`](#zerospam_news_feed_enabled)
   - [REST API](#filters-rest-api): [`zero_spam_rest_settings_read_capability`](#zero_spam_rest_settings_read_capability), [`zero_spam_rest_settings_update_capability`](#zero_spam_rest_settings_update_capability), [`zero_spam_rest_settings_whitelist`](#zero_spam_rest_settings_whitelist)
   - [Logging](#filters-logging): [`zerospam_log_record`](#zerospam_log_record)
   - [Other filters](#filters-other): [`zerospam_countries`](#zerospam_countries)
@@ -24,18 +30,17 @@ Zero Spam for WordPress provides WordPress filters and actions so other plugins,
   - [Detections](#actions-detections): [`zero_spam_flagged_attempt`](#zero_spam_flagged_attempt), [`zero_spam_detection`](#zero_spam_detection), [`zerospam_share_detection`](#zerospam_share_detection)
   - [Login](#actions-login): [`zerospam_login_checks_waived`](#zerospam_login_checks_waived)
   - [Network settings (multisite)](#actions-network-settings-multisite): [`zerospam_network_setting_enforced`](#zerospam_network_setting_enforced), [`zerospam_network_setting_overridden`](#zerospam_network_setting_overridden), [`zerospam_network_setting_default`](#zerospam_network_setting_default), [`zerospam_network_settings_applied`](#zerospam_network_settings_applied)
-  - [Settings page](#actions-settings-page): [`zerospam_settings_page_top`](#zerospam_settings_page_top), [`zerospam_setting_field_before`](#zerospam_setting_field_before), [`zerospam_setting_field_after`](#zerospam_setting_field_after)
-  - [Promo notice](#actions-promo-notice): [`zerospam_promo_notice_displayed`](#zerospam_promo_notice_displayed), [`zerospam_promo_notice_dismissed`](#zerospam_promo_notice_dismissed), [`zerospam_promo_notice_clicked`](#zerospam_promo_notice_clicked)
   - [Updates](#actions-updates): [`zerospam_plugin_updated`](#zerospam_plugin_updated)
   - [Form scripts](#actions-form-scripts): [`zerospam_*_scripts`](#zerospam__scripts)
-  - [Other actions](#actions-other): [`zerospam_google_map`](#zerospam_google_map)
+- [Deprecated hooks](#deprecated-hooks)
+- [Deprecated AJAX actions and form handlers](#deprecated-ajax-actions-and-form-handlers)
 - [Scheduled events](#scheduled-events)
 
 ---
 
 ## Priorities
 
-Zero Spam builds its settings by running the `zerospam_settings` filter, and the [Network Settings Developer Guide](https://github.com/Highfivery/zero-spam-for-wordpress/blob/develop/NETWORK_SETTINGS_DEVELOPER_GUIDE.md) sets this order of priorities:
+Zero Spam builds its settings by running the `zerospam_settings` filter, and the [Network Settings Developer Guide](https://github.com/Highfivery/zero-spam-for-wordpress/blob/main/NETWORK_SETTINGS_DEVELOPER_GUIDE.md) sets this order of priorities:
 
 | Priority | Who uses it |
 |---|---|
@@ -67,7 +72,7 @@ apply_filters( 'zerospam_get_ip', string $ip )
 
 Zero Spam starts from `REMOTE_ADDR`, the only value a visitor can't choose. Since 5.7.14, if `REMOTE_ADDR` isn't a trusted proxy (Cloudflare's ranges, the **Trusted Proxy IPs** setting or [`zerospam_trusted_proxies`](#zerospam_trusted_proxies)), it is the visitor's IP address and no forwarded header is read, so a visitor can't pick their own IP address with an `X-Forwarded-For` header. If it is a trusted proxy, Zero Spam uses the first usable value of `CF-Connecting-IP` (only from Cloudflare addresses), `X-Forwarded-For` (read from the right, skipping trusted proxies), `X-Real-IP` and `True-Client-IP`. Forwarded values must be valid public addresses unless [`zerospam_allow_private_forwarded_ip`](#zerospam_allow_private_forwarded_ip) says otherwise, and `REMOTE_ADDR` is used when none is usable. IPv4-mapped IPv6 addresses (`::ffff:192.0.2.1`) are treated as the IPv4 address they carry. The detection is cached for the request; this filter has the last word and runs on every call. When debug mode is on, the built-in Debug module also uses this filter (at priority 10) to replace the IP address with the **Debug IP** setting.
 
-For a CDN or load balancer, list its addresses under **Trusted Proxy IPs** (or use `zerospam_trusted_proxies`) instead of writing your own logic here. Use this filter for headers Zero Spam doesn't read.
+For a CDN or load balancer, list its addresses under **Trusted Proxy IPs** (*Zero Spam → Settings → Advanced → Trusted proxies*) (or use `zerospam_trusted_proxies`) instead of writing your own logic here. Use this filter for headers Zero Spam doesn't read.
 
 ```php
 // Use a custom header, but only on requests that come from your own proxy.
@@ -136,7 +141,7 @@ add_filter( 'zerospam_allow_private_forwarded_ip', '__return_true' );
 apply_filters( 'zerospam_shared_ip_warning', array|false $verdict )
 ```
 
-**Fires** when Zero Spam decides whether to warn administrators that many visitors appear to share one IP address, which usually means a CDN or proxy it doesn't know about (`Shared_IP_Warning::get_verdict()` in `core/admin/class-sharedipwarning.php`). The check only runs on Zero Spam's settings and dashboard screens.
+**Fires** when Zero Spam decides whether to warn administrators that many visitors appear to share one IP address, which usually means a CDN or proxy it doesn't know about (`Shared_IP_Warning::get_verdict()` in `core/admin/class-sharedipwarning.php`). Since 6.0 the warning is shown to administrators on Zero Spam's Activity, Rules, Protection, Settings and Help screens, and the Overview lists it under **Needs attention**. The verdict is cached for an hour.
 
 | Parameter | Type | Description |
 |---|---|---|
@@ -198,7 +203,7 @@ add_filter( 'zerospam_cloudflare_ip_ranges', function ( $ranges ) {
 apply_filters( 'zerospam_access_checks', array $access_checks, string $user_ip, array $settings )
 ```
 
-**Fires** when Zero Spam decides whether to block the current visitor (`Access::get_access()` in `core/class-access.php`). It runs on front-end `template_redirect`, on `login_init` and on XML-RPC calls. It doesn't run for visitors who are logged in, whitelisted or using rescue mode, or when Zero Spam can't find the visitor's IP address.
+**Fires** when Zero Spam decides whether to block the current visitor (`Access::get_access()` in `core/class-access.php`). It runs on front-end `template_redirect`, on `login_init` and on XML-RPC calls. It doesn't run for visitors who are logged in, on the IP Allowlist or using rescue mode, or when Zero Spam can't find the visitor's IP address. A block from any check is lifted for an address on the No-lockout addresses list (the administrator addresses saved on activation or update).
 
 | Parameter | Type | Description |
 |---|---|---|
@@ -206,13 +211,13 @@ apply_filters( 'zerospam_access_checks', array $access_checks, string $user_ip, 
 | `$user_ip` | `string` | The visitor's IP address. |
 | `$settings` | `array` | All plugin settings, from `Settings::get_settings()`. |
 
-**Return:** `array`. Add one entry per check: `array( 'blocked' => bool, 'type' => string, 'details' => array )`. If any entry has a non-empty `blocked`, Zero Spam blocks the visitor with the **IP Block Handler** setting (a 403 message or a redirect). When **Log Blocked IPs** is enabled, it logs each blocking entry as `DB::log( $type, $details )`. If `details['failed']` is empty, it is set to the entry's key.
+**Return:** `array`. Add one entry per check: `array( 'blocked' => bool, 'type' => string, 'details' => array )`. If any entry has a non-empty `blocked`, Zero Spam blocks the visitor with the **IP Block Handler** setting (the blocked page with a 403, or a redirect). When **Log Blocked IPs** is enabled, it logs each blocking entry as `DB::log( $type, $details )`. If `details['failed']` is empty, it is set to the entry's key.
 
 Zero Spam's own checks use these keys:
 
 | Key | Check | Priority |
 |---|---|---|
-| `blocked` | Core blocked IP and blocked location check | 0 |
+| `blocked` | Core blocked IP and blocked location check, then (on a network) the network-wide blocks, logged with `failed` = `blocked_network` | 0 |
 | `zero_spam` | Enhanced Protection | 10 |
 | `stop_forum_spam` | Stop Forum Spam | 10 |
 | `project_honeypot` | Project Honeypot | 10 |
@@ -267,13 +272,26 @@ add_filter( 'zero_spam_ip_address_details', function ( $details ) {
 apply_filters( 'zerospam_settings', array $settings )
 ```
 
-**Fires** every time Zero Spam reads its settings (`Settings::get_settings()` in `core/class-settings.php`). That happens many times in each request and the result isn't cached, so keep callbacks fast.
+**Fires** when Zero Spam builds its settings registry (`Settings::get_settings()` in `core/class-settings.php`). `Settings::get_settings()` runs it on every call; since 6.0, `Core\Settings_Schema`, which the REST API and the admin read, builds the registry once per request and site. Callbacks can still run many times in one request, so keep them fast.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$settings` | `array` | Setting definitions, keyed by setting key. Each definition can hold `title`, `desc`, `section`, `module`, `type`, `options`, `value`, `recommended`, `field_class`, `placeholder` and `suffix`. |
+| `$settings` | `array` | Setting definitions, keyed by setting key. Each definition can hold `title`, `desc`, `section`, `module`, `type`, `options`, `value`, `recommended`, `field_class`, `placeholder` and `suffix`. Since 6.0.0 it may also hold the optional keys below. |
 
-**Return:** `array`. Each definition needs a non-empty `type` and `module`. Since 5.7.9, `Settings::is_valid_setting()` skips definitions that lack either one, and logs them when `ZEROSPAM_DEBUG` is on. If `section` is missing, it defaults to `general`. The value is saved in the `zero-spam-{module}` option, which is registered for each section key, so give a new setting a `module` that matches its section key. See [Priorities](#priorities) to override network values.
+Optional keys since 6.0.0 (without them Zero Spam derives sensible values):
+
+| Key | Meaning |
+|---|---|
+| `default` | The value when nothing is stored. |
+| `secret` | `true` for keys and tokens: write-only over REST, shown masked in the admin, left out of exports. |
+| `lockable` | `false` to keep the network administrator from locking it. Every type but `html` is lockable by default. |
+| `area`, `group` | Where it appears in the admin, for example `protection` / `integrations`. A section without an area appears under *Protection → Integrations*. |
+| `depends_on` | `array( 'key' => …, 'value' => … )`: the setting only applies when another setting has that value, and the admin says so next to it. |
+| `order` | Its position among its section's settings. |
+
+A switch that should be on unless turned off sets `'default' => 'enabled'` (its own "on" choice); turning it off then stores `disabled`, so "never set" and "turned off" differ.
+
+**Return:** `array`. Each definition needs a non-empty `type` and `module`. `Settings::is_valid_setting()` skips definitions that lack either one, and logs them when `ZEROSPAM_DEBUG` is on. If `section` is missing, it defaults to `general` (in the 6.0 admin, a setting without a section belongs to its module's section). The 6.0 admin renders every setting from this registry with one generic field renderer and saves it in the `zero-spam-{module}` option through `PATCH zero-spam/v1/settings`, so give a new setting a `module` that matches its section key, give it a plain-language `title` and `desc`, and read its value from that option. See [Priorities](#priorities) to override network values.
 
 ```php
 // Add a setting to your own section (see zerospam_setting_sections).
@@ -307,16 +325,13 @@ add_filter( 'zerospam_settings', function ( $settings ) {
 apply_filters( 'zerospam_setting_sections', array $sections )
 ```
 
-**Fires** when Zero Spam builds its list of settings sections, in two places:
-
-- `Settings::get_sections()` in `core/class-settings.php`, which starts from the core `general` and `settings` sections. On `admin_init`, Zero Spam registers one `zero-spam-{section}` option for each section this returns.
-- The settings page navigation in `core/admin/class-settings.php`, which starts from an empty array.
+**Fires** when Zero Spam builds its list of settings sections (`Settings::get_sections()` in `core/class-settings.php`), which starts from the core `general` and `settings` sections. Since 6.0 the admin reads the sections through `Core\Settings_Schema`: each section becomes a card on *Zero Spam → Protection* (or a group on *Settings*), and the network page lists it too.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$sections` | `array` | Sections, keyed by section key. Each section is `array( 'title' => string, 'icon' => string, 'supports' => string[] )`. `icon` is optional and is a path relative to the Zero Spam plugin folder. `supports` is optional and can include `honeypot`, `email`, `davidwalsh` and `words`, which show as "Supported Signals" badges. |
+| `$sections` | `array` | Sections, keyed by section key. Each section is `array( 'title' => string )` and may also hold `desc` (a description), `order`, and `area` and `group` (where the card appears). The 5.x keys `icon` and `supports` are still accepted but the 6.0 admin doesn't show them for other plugins' sections. |
 
-**Return:** `array` of sections.
+**Return:** `array` of sections. A section without an `area` appears on *Protection → Integrations*, as a card with its title and its settings.
 
 ```php
 add_filter( 'zerospam_setting_sections', function ( $sections ) {
@@ -350,7 +365,7 @@ apply_filters( 'zerospam_preprocess_{form}', array $errors, array $post, string 
 | Filter | Form | Runs during | `$detection_msg_key` | Notes |
 |---|---|---|---|---|
 | `zerospam_preprocess_comment_submission` | WordPress comments | `preprocess_comment` | `comment_spam_message` | `$post` also gets `comment_author_email`. |
-| `zerospam_preprocess_registration_submission` | WordPress registration | `registration_errors` | `registration_spam_message` | |
+| `zerospam_preprocess_registration_submission` | WordPress registration | `registration_errors` | `registration_spam_message` | Single sites only: a network registers through `wp-signup.php`, which doesn't run it. Since 6.0 `$post` carries the email being registered in `user_email`, and the Stop Forum Spam module uses this filter. |
 | `zerospam_preprocess_login_attempt` | WordPress login | `wp_authenticate_user` | `login_spam_message` | |
 | `zerospam_preprocess_cf7_submission` | Contact Form 7 | `wpcf7_validate` | `contactform7_spam_message` | |
 | `zerospam_preprocess_wpforms_submission` | WPForms | `wpforms_process` | `wpforms_spam_message` | |
@@ -363,7 +378,7 @@ apply_filters( 'zerospam_preprocess_{form}', array $errors, array $post, string 
 | `zerospam_preprocess_formidable_submission` | Formidable Forms | `frm_validate_entry` | `formidable_spam_message` | Runs only when David Walsh is enabled. |
 | `zerospam_preprocess_elementor_submission` | Elementor Pro forms | `elementor_pro/forms/validation` | `elementor_flagged_msg` | Registered only when David Walsh is enabled. The Elementor module is loaded only since 5.7.13. Only whether the array is empty matters, and the detection is logged as `david_walsh`. |
 
-Each filter runs only when protection for its form is turned on and the visitor isn't logged in or whitelisted. The GiveWP module has no preprocess filter.
+Each filter runs only when protection for its form is turned on and the visitor isn't logged in or on the IP Allowlist. The GiveWP module has no preprocess filter.
 
 ```php
 add_filter( 'zerospam_preprocess_cf7_submission', function ( $errors, $post, $detection_msg_key ) {
@@ -450,7 +465,9 @@ add_filter( 'zerospam_detection_message', function ( $message, $setting_msg_key 
 apply_filters( 'zerospam_detection_title', string $title, string|false $setting_msg_key )
 ```
 
-**Fires** when Zero Spam gets the page title for a blocked submission (`Utilities::detection_title()` in `core/class-utilities.php`). In 5.7.13, only the comments module uses it, for the `wp_die()` page shown when a comment is blocked.
+**Fires** when `Utilities::detection_title()` (`core/class-utilities.php`) is called for the page title of a blocked submission.
+
+> **Not applied by Zero Spam since 6.0.0.** Up to 5.7.14 the comments module called `detection_title()` for the page shown when a comment is blocked. In 6.0 that page is rendered by `Front\Block_Page` with its own title, and nothing in Zero Spam calls `detection_title()`, so this filter only runs if your own code calls that method. To change the blocked comment page, use [`zerospam_block_page_template`](#zerospam_block_page_template) with the `comment-blocked` template.
 
 | Parameter | Type | Description |
 |---|---|---|
@@ -471,13 +488,13 @@ add_filter( 'zerospam_detection_title', function ( $title, $setting_msg_key ) {
 apply_filters( 'zerospam_types', array $types )
 ```
 
-**Fires** when Zero Spam needs the list of detection (log) types and their labels. This happens in the Detection Log table (`core/admin/tables/class-logtable.php`), the log entry details window (`includes/templates/admin-modal-details.php`) and the detections chart (`includes/templates/admin-line-chart.php`).
+**Fires** when Zero Spam needs the labels of its detection (log) types (`Stats_Controller::type_labels()` in `includes/rest/class-statscontroller.php`), at most once per request. The labels appear on *Zero Spam → Activity* (the log, its type filter, the details drawer and Reports), in the `activity` and `stats` REST answers and on the network page's statistics.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$types` | `array` | Detection types, keyed by type. Each is `array( 'label' => string, 'color' => string )`. `color` is optional and sets the chart color. Built-in types include `blocked`, `comment`, `registration`, `login`, `contactform7`, `wpforms`, `gravityforms`, `formidable`, `fluent_form`, `mailchimp4wp`, `woocommerce_registration`, `woocommerce_checkout`, `wp_user_avatar`, `givewp` and `elementor`. |
+| `$types` | `array` | Detection types, keyed by type. Each is `array( 'label' => string, 'color' => string )`. `color` was used by the 5.x chart and is ignored since 6.0. Built-in types include `blocked`, `comment`, `registration`, `login`, `contactform7`, `wpforms`, `gravityforms`, `formidable`, `fluent_form`, `mailchimp4wp`, `woocommerce_registration`, `woocommerce_checkout`, `wp_user_avatar`, `givewp` and `elementor`. |
 
-**Return:** `array` of types. If a type has no entry, its raw key is shown.
+**Return:** `array` of types. Only `label` is read (HTML is stripped). If a type has no label, its raw key is shown.
 
 ```php
 add_filter( 'zerospam_types', function ( $types ) {
@@ -495,13 +512,13 @@ add_filter( 'zerospam_types', function ( $types ) {
 apply_filters( 'zerospam_failed_types', array $types )
 ```
 
-**Fires** when the log entry details window shows why a detection failed (`includes/templates/admin-modal-details.php`).
+**Fires** when Zero Spam labels the reason a detection failed (`Activity_Controller::failed_label()` in `includes/rest/class-activitycontroller.php`), at most once per request. The labels appear in the details of a detection on *Zero Spam → Activity* and in the `activity` REST answers.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$types` | `array` | Labels for failed reasons, as `failed_key => label` (a string). Core adds `honeypot`, `blocked_email_domain` and `blocked`. The David Walsh module adds `david_walsh`. |
+| `$types` | `array` | Labels for failed reasons, as `failed_key => label` (a string). Core adds `honeypot`, `blocked_email_domain`, `blocked` and `blocked_network`. The David Walsh, Enhanced Protection and Stop Forum Spam modules add their own. |
 
-**Return:** `array`. If a failed reason has no label, its raw key is shown.
+**Return:** `array`. HTML is stripped from labels. If a failed reason has no label, its key is shown with underscores and hyphens turned into spaces and the first letter capitalised.
 
 ```php
 add_filter( 'zerospam_failed_types', function ( $types ) {
@@ -567,7 +584,33 @@ add_filter( 'zerospam_login_intent_ttl', function () {
 
 ---
 
-## Filters: Lockout rescue and .htaccess
+## Filters: Blocked page, lockout rescue and .htaccess
+
+### `zerospam_block_page_template`
+
+> **Since 6.0.0**
+
+```php
+apply_filters( 'zerospam_block_page_template', string $path, string $template, array $args )
+```
+
+**Fires** when Zero Spam renders one of the pages a visitor sees when blocked (`Block_Page::template()` in `core/front/class-blockpage.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$path` | `string` | Full path of the PHP file that renders the page's copy. Default: the file of the same name in `includes/templates/front/`. |
+| `$template` | `string` | Which page: `blocked`, `rescue-sent`, `rescue-confirm`, `rescue-expired`, `form-error` or `comment-blocked`. |
+| `$args` | `array` | The page's arguments, available to the file as `$args`. Each default template lists its own at the top (for `blocked`: `heading`, `subheading`, `message`, `details`, `rescue`). |
+
+**Return:** `string`, a full file path. Only an existing, readable `.php` file is used (the path is resolved with `realpath()`); anything else falls back to the default template. The file renders the page's copy only: the document around it (language, styles, the mark and the wall) stays Zero Spam's, and the page has no JavaScript. Your file must escape everything it prints. Start from a copy of the default template so the rescue form keeps working.
+
+```php
+// Use the theme's own copy of the blocked page.
+add_filter( 'zerospam_block_page_template', function ( $path, $template ) {
+	$custom = get_stylesheet_directory() . '/zero-spam/' . $template . '.php';
+	return file_exists( $custom ) ? $custom : $path;
+}, 10, 2 );
+```
 
 ### `zerospam_rescue_form_enabled`
 
@@ -661,27 +704,6 @@ add_filter( 'zerospam_htaccess_file', function () {
 
 ## Filters: Admin screens
 
-### `zerospam_display_promo_notice`
-
-> **New in 5.7.9**
-
-```php
-apply_filters( 'zerospam_display_promo_notice', bool $display, int $current_user_id )
-```
-
-**Fires** when Zero Spam decides whether to show the Enhanced Protection promo notice (`core/admin/class-admin.php`). The notice can appear on the WordPress Dashboard and on Zero Spam screens. The filter runs only after the built-in checks pass: the user hasn't dismissed the notice, and the plugin was activated at least 3 days ago.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$display` | `bool` | Whether to show the notice. Default: `true`. |
-| `$current_user_id` | `int` | The current user's ID. |
-
-**Return:** `bool`.
-
-```php
-add_filter( 'zerospam_display_promo_notice', '__return_false' );
-```
-
 ### `zerospam_dashboard_widget_visible`
 
 > **New in 5.7.9**
@@ -690,13 +712,13 @@ add_filter( 'zerospam_display_promo_notice', '__return_false' );
 apply_filters( 'zerospam_dashboard_widget_visible', bool|null $has_access )
 ```
 
-**Fires** when the Zero Spam dashboard widget checks whether the current user may see it (`Dashboard_Widget::has_widget_access()` in `core/admin/class-dashboardwidget.php`). This happens when the widget is registered and when its assets are enqueued.
+**Fires** when the Zero Spam dashboard widget checks whether the current user may see it (`Dashboard_Widget::has_widget_access()` in `core/admin/class-dashboardwidget.php`), once per request.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$has_access` | `bool\|null` | `null` uses the built-in check: the **Dashboard Widget** toggle, then the role visibility setting, with super admins always allowed. |
+| `$has_access` | `bool\|null` | `null` uses the built-in check: the **Dashboard widget** switch, then the role visibility setting, with super admins always allowed. |
 
-**Return:** `null` to keep the built-in check, or `bool` to decide yourself and skip the role check. The widget class is loaded only when the **Dashboard Widget** setting is enabled, so returning `true` can't show the widget while that setting is off.
+**Return:** `null` to keep the built-in check, or `bool` to decide yourself and skip the role check. The widget class is loaded only when the **Dashboard widget** setting is on, so returning `true` can't show the widget while that setting is off.
 
 ```php
 add_filter( 'zerospam_dashboard_widget_visible', function ( $has_access ) {
@@ -704,56 +726,52 @@ add_filter( 'zerospam_dashboard_widget_visible', function ( $has_access ) {
 } );
 ```
 
-### `zerospam_setting_field_disabled`
-
-> **Fired since 5.7.13.** Earlier versions registered a callback for this filter but never ran it.
-
-```php
-apply_filters( 'zerospam_setting_field_disabled', bool $disabled, string $field_key, array $args )
-```
-
-**Fires** before each control on the Zero Spam settings page is rendered (`Settings::settings_field()` in `core/admin/class-settings.php`). On a multisite network site, `Site_Admin_Overrides` uses it to disable settings that the network administrator has locked.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$disabled` | `bool` | Whether to render the control as disabled. Default: `false`. |
-| `$field_key` | `string` | The setting key. |
-| `$args` | `array` | The field arguments, including `module`, `type`, `options` and the resolved `value`. |
-
-**Return:** `bool`. A disabled control gets the `disabled` attribute and an `aria-describedby` that points to a hidden "locked by the network administrator" explanation. Browsers don't submit disabled controls.
-
-```php
-// Keep site admins from changing the block handler.
-add_filter( 'zerospam_setting_field_disabled', function ( $disabled, $field_key ) {
-	return 'block_handler' === $field_key ? true : $disabled;
-}, 10, 2 );
-```
-
 ### `zerospam_documentation_sections`
 
-> Since 5.7.0
+> Since 5.7.0. **Changed in 6.0.0:** the guides appear on *Zero Spam → Help*.
 
 ```php
 apply_filters( 'zerospam_documentation_sections', array $sections )
 ```
 
-**Fires** when the **Documentation** view of the Zero Spam settings page is rendered (`includes/templates/admin-documentation.php`).
+**Fires** when Zero Spam builds the guides of *Zero Spam → Help* (`Documentation::sections()` in `core/admin/class-documentation.php`). The Help screen loads them from the internal `zero-spam/v1/ui/help/docs` route.
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$sections` | `array` | Sections, keyed by ID. Each is `array( 'title' => string, 'template' => string, 'priority' => int )`. `template` is the absolute path of a PHP file to include. Built-in sections: `rest-api` (10), `api-monitoring` (20), `network-statistics` (30). |
+| `$sections` | `array` | Guides, keyed by ID. Each is `array( 'title' => string, 'template' => string, 'priority' => int )`. `template` is the absolute path of a PHP file to include. Built-in guides: `rest-api` (10), `api-monitoring` (20), `network-statistics` (30, multisite only), `lockout-rescue` (40), `developer-hooks` (50), `network-settings` (60, multisite only). |
 
-**Return:** `array`. Sections are sorted by `priority` (default 10).
+**Return:** `array`. Guides are sorted by `priority` (default 10); entries without a title or a readable template are dropped. The template's output is reshaped for the Help screen (its headings move below the screen's own, and an accordion block becomes a disclosure) and always passed through `wp_kses_post()`, so scripts and any other markup it doesn't allow are removed.
 
 ```php
 add_filter( 'zerospam_documentation_sections', function ( $sections ) {
 	$sections['my-feature'] = array(
 		'title'    => __( 'My Feature', 'my-plugin' ),
 		'template' => plugin_dir_path( __FILE__ ) . 'docs/my-feature.php',
-		'priority' => 40,
+		'priority' => 70,
 	);
 	return $sections;
 } );
+```
+
+### `zerospam_news_feed_enabled`
+
+> **Since 6.0.0**
+
+```php
+apply_filters( 'zerospam_news_feed_enabled', bool $enabled )
+```
+
+**Fires** when Zero Spam decides whether to download and show articles and security notices from zerospam.org on its admin screens (`News_Feed::is_enabled()` in `includes/class-newsfeed.php`).
+
+| Parameter | Type | Description |
+|---|---|---|
+| `$enabled` | `bool` | Whether the **Zero Spam News** setting (*Settings → General*) is on. It is on by default. |
+
+**Return:** `bool`. Return `false` to turn the news off whatever the setting says; nothing is downloaded from zerospam.org then.
+
+```php
+// Managed hosting: no news feed on client sites.
+add_filter( 'zerospam_news_feed_enabled', '__return_false' );
 ```
 
 ---
@@ -810,13 +828,15 @@ add_filter( 'zero_spam_rest_settings_update_capability', function ( $capability,
 apply_filters( 'zero_spam_rest_settings_whitelist', array $whitelist )
 ```
 
-**Fires** when the REST settings controller is created (on `rest_api_init`) and builds the list of settings that the endpoint exposes.
+> **Changed in 6.0.0**
+
+**Fires** when the REST settings controller registers the route's arguments (with the two original entries only) and, since 6.0.0, once per request and site when a request is handled, with every setting of the registry that holds a value (`includes/rest/class-settingscontroller.php`).
 
 | Parameter | Type | Description |
 |---|---|---|
-| `$whitelist` | `array` | A schema for each setting, keyed by setting key: `type`, `enum`, `minimum`, `maximum`, `sanitize_callback`, `validate_callback`, `default`, `description`. Built-in entries: `zerospam` and `zerospam_confidence_min`. |
+| `$whitelist` | `array` | The settings the route accepts, keyed by setting key. The original entries `zerospam` and `zerospam_confidence_min` carry a schema (`type`, `enum`, `minimum`, `maximum`, `sanitize_callback`, `validate_callback`, `default`, `description`). Since 6.0.0 every other registry setting is added with `type`, `description`, `default` and `module`, and is checked against the settings registry. |
 
-**Return:** `array`. Updates are sanitized, then validated, against this schema. Values are read from and written to the Enhanced Protection module's option (`zero-spam-zerospam`, or `zero-spam-network-zerospam` for the network scope), so only add settings that are stored there.
+**Return:** `array`. Remove a key to keep that setting out of the REST API. An entry you add is sanitized, then validated, with its own `sanitize_callback` and `validate_callback`, and stored in the `zero-spam-{module}` option of its `module` (`zero-spam-zerospam` when it has none); with `scope=network` it is stored in the network settings (`zerospam_network_settings`). A setting you register with [`zerospam_settings`](#zerospam_settings) is accepted without this filter.
 
 ```php
 add_filter( 'zero_spam_rest_settings_whitelist', function ( $whitelist ) {
@@ -893,7 +913,7 @@ add_filter( 'zerospam_countries', function ( $countries ) {
 do_action( 'zero_spam_flagged_attempt', string $module, string $signal, array $data )
 ```
 
-**Fires** when a module reports a flagged submission through Zero Spam's shared logging and sharing path. In 5.7.13, the Elementor Pro module (`modules/elementor/class-elementor.php`) fires it for blocked email domains, disallowed words and missing or invalid David Walsh tokens.
+**Fires** when a module reports a flagged submission through Zero Spam's shared logging and sharing path. In 6.0.0, only the Elementor Pro module (`modules/elementor/class-elementor.php`) fires it for blocked email domains, disallowed words and missing or invalid David Walsh tokens.
 
 | Parameter | Type | Description |
 |---|---|---|
@@ -1082,123 +1102,6 @@ add_action( 'zerospam_network_settings_applied', function ( $settings, $network_
 
 ---
 
-## Actions: Settings page
-
-> **Fired since 5.7.13.** Earlier versions registered callbacks for these actions but never fired them. On network sites, `Site_Admin_Overrides` (`includes/admin/class-siteadminoverrides.php`) uses them to show lock badges and notices. All three fire from `core/admin/class-settings.php`.
-
-### `zerospam_settings_page_top`
-
-```php
-do_action( 'zerospam_settings_page_top', string $subview )
-```
-
-**Fires** at the top of each settings form view on the Zero Spam settings page. It doesn't fire on the Documentation, Import/Export or Error Log views.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$subview` | `string` | The section key being shown, for example `settings` or `comments`. |
-
-```php
-add_action( 'zerospam_settings_page_top', function ( $subview ) {
-	if ( 'comments' === $subview ) {
-		echo '<p class="description">' . esc_html__( 'Comment settings are managed by IT.', 'my-plugin' ) . '</p>';
-	}
-} );
-```
-
-### `zerospam_setting_field_before`
-
-```php
-do_action( 'zerospam_setting_field_before', string $field_key, array $args )
-```
-
-**Fires** before each setting's description and control are rendered. On network sites, the "Locked by Network Admin" badge is printed here.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$field_key` | `string` | The setting key. |
-| `$args` | `array` | The field arguments, including the resolved `value`. |
-
-```php
-add_action( 'zerospam_setting_field_before', function ( $field_key, $args ) {
-	if ( 'share_data' === $field_key ) {
-		echo '<strong>' . esc_html__( 'Required by our privacy policy:', 'my-plugin' ) . '</strong> ';
-	}
-}, 10, 2 );
-```
-
-### `zerospam_setting_field_after`
-
-```php
-do_action( 'zerospam_setting_field_after', string $field_key, array $args )
-```
-
-**Fires** after each setting's control is rendered. On network sites, it shows whether the site follows the network default or overrides it.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$field_key` | `string` | The setting key. |
-| `$args` | `array` | The field arguments, including the resolved `value`. |
-
-```php
-add_action( 'zerospam_setting_field_after', function ( $field_key, $args ) {
-	if ( 'block_handler' === $field_key ) {
-		echo '<p class="description"><a href="https://example.com/docs/blocking">' . esc_html__( 'Our blocking policy', 'my-plugin' ) . '</a></p>';
-	}
-}, 10, 2 );
-```
-
----
-
-## Actions: Promo notice
-
-> Since 5.6.0. These fire from `core/admin/class-admin.php`. To hide the notice, use [`zerospam_display_promo_notice`](#zerospam_display_promo_notice).
-
-### `zerospam_promo_notice_displayed`
-
-```php
-do_action( 'zerospam_promo_notice_displayed', int $current_user_id )
-```
-
-**Fires** when the Enhanced Protection promo notice is about to be shown to a user.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$current_user_id` | `int` | The user who sees the notice. |
-
-### `zerospam_promo_notice_dismissed`
-
-```php
-do_action( 'zerospam_promo_notice_dismissed', int $current_user_id )
-```
-
-**Fires** when a user dismisses the promo notice (the AJAX action `zerospam_dismiss_promo_notice`), after the dismissal is saved to user meta.
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$current_user_id` | `int` | The user who dismissed the notice. |
-
-### `zerospam_promo_notice_clicked`
-
-```php
-do_action( 'zerospam_promo_notice_clicked', int $current_user_id, string $click_type )
-```
-
-**Fires** when a user clicks a link in the promo notice (the AJAX action `zerospam_track_promo_click`).
-
-| Parameter | Type | Description |
-|---|---|---|
-| `$current_user_id` | `int` | The user who clicked. |
-| `$click_type` | `string` | `cta` (the pricing button) or `learn_more` (the comparison link). |
-
-```php
-add_action( 'zerospam_promo_notice_clicked', function ( $user_id, $click_type ) {
-	update_user_meta( $user_id, 'my_zerospam_promo_click', $click_type );
-}, 10, 2 );
-```
-
----
-
 ## Actions: Updates
 
 ### `zerospam_plugin_updated`
@@ -1249,25 +1152,65 @@ add_action( 'zerospam_gravityforms_scripts', function () {
 
 ---
 
-## Actions: Other
+## Deprecated hooks
 
-### `zerospam_google_map`
+> **Deprecated in 6.0.0, removed in 7.0.0.**
 
-```php
-do_action( 'zerospam_google_map', string $coordinates )
-```
+These hooks were fired only by the 5.x admin screens. Those screens were removed in 6.0.0 (the new admin renders settings from the settings registry in the browser), so **nothing fires these hooks any more**: there is no settings page, field, map or promo notice for a callback to act on. When a plugin still hooks one, Zero Spam raises the same notice `_deprecated_hook()` gives, once per request in the admin (visible with `WP_DEBUG`), from `Core\Deprecated_Hooks` (`core/class-deprecatedhooks.php`). Remove these callbacks; they are taken off this page in 7.0.
 
-**Fires** in the log entry details window when the entry has a latitude and longitude (`includes/templates/admin-modal-details.php`). If a Google API key is set, the Google module renders a Google Maps embed here.
+| Hook | Type | What it did in 5.x | Use instead |
+|---|---|---|---|
+| `zerospam_settings_page_top` | action | Printed at the top of each 5.x settings view. | Nothing. Describe your settings with `title` and `desc` in [`zerospam_settings`](#zerospam_settings), or add a guide with [`zerospam_documentation_sections`](#zerospam_documentation_sections). |
+| `zerospam_setting_field_before` | action | Printed before a setting's control (the network lock badge). | Nothing. The 6.0 admin shows network locks itself. |
+| `zerospam_setting_field_after` | action | Printed after a setting's control (network default or override). | Nothing. The 6.0 admin shows where each value comes from. |
+| `zerospam_setting_field_disabled` | filter | Disabled a setting's control. | [`zerospam_settings`](#zerospam_settings). Network locks are applied for you; to force a value, set it there at a priority of 200 or more. |
+| `zerospam_google_map` | action | Printed a Google Maps embed in the log entry details. | Nothing. The 6.0 details link to Google Maps, and the Google Maps API key setting was removed. |
+| `zerospam_display_promo_notice` | filter | Decided whether to show the Enhanced Protection promo notice. | Nothing. The notice was removed in 6.0.0. |
+| `zerospam_promo_notice_displayed` | action | The promo notice was shown. | Nothing. |
+| `zerospam_promo_notice_dismissed` | action | The promo notice was dismissed. | Nothing. |
+| `zerospam_promo_notice_clicked` | action | A link in the promo notice was clicked. | Nothing. |
 
-| Parameter | Type | Description |
-|---|---|---|
-| `$coordinates` | `string` | `"{latitude},{longitude}"`. |
+---
 
-```php
-add_action( 'zerospam_google_map', function ( $coordinates ) {
-	printf( '<a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( 'https://www.openstreetmap.org/search?query=' . rawurlencode( $coordinates ) ), esc_html__( 'Open in OpenStreetMap', 'my-plugin' ) );
-} );
-```
+## Deprecated AJAX actions and form handlers
+
+> **Deprecated in 6.0.0, removed in 6.1.0.**
+
+The 5.x screens' AJAX actions and form handlers are kept for one release as shims (`Includes\Legacy_Endpoints` in `includes/class-legacyendpoints.php`). Each checks the capability and nonce the 5.x handler checked, raises a deprecation notice (visible with `WP_DEBUG`) and does its work through the REST route that replaced it, so that route's permission check and validation apply. AJAX answers keep the 5.x shape (`wp_send_json_success()` / `wp_send_json_error()` with a `message`), with the route's data as the payload; form handlers redirect to the 6.0 page that replaced their screen. Move to the REST routes (see [REST API](REST-API)) before 6.1.
+
+**AJAX actions** (`wp_ajax_{action}`, network administrators, multisite only):
+
+| Action | Replaced by |
+|---|---|
+| `zerospam_network_set_setting` | `PATCH zero-spam/v1/settings?scope=network`, then `POST network-settings/{key}/lock` when `locked` is 1 |
+| `zerospam_network_lock_setting` | `POST network-settings/{key}/lock` |
+| `zerospam_network_unlock_setting` | `POST network-settings/{key}/unlock` |
+| `zerospam_network_apply_all` | `POST network-settings/apply-all` |
+| `zerospam_network_reset_site` | `POST network-settings/site/{id}/reset` |
+| `zerospam_network_get_comparison` | `GET network/comparison` (its first page of 20 sites) |
+| `zerospam_network_export` | `GET network-settings/export` (without keys and webhook addresses) |
+| `zerospam_network_import` | `POST network-settings/import` |
+| `zerospam_network_apply_template` | `POST network-settings/templates/{slug}/apply` |
+| `zerospam_network_save_template` | `POST network-settings/templates` |
+| `zerospam_network_delete_template` | `DELETE network-settings/templates/{slug}` |
+| `zerospam_network_save_notification_settings` | `PUT network/notifications` |
+| `zerospam_network_toggle_notifications` | `PUT network/notifications` |
+| `zerospam_export_network_stats` | `GET network/stats` (up to 100 sites) |
+
+**Form handlers** (site administrators):
+
+| Handler | Replaced by |
+|---|---|
+| `admin_action_add_blocked_ip` (`admin.php?action=add_blocked_ip`) | `POST zero-spam/v1/rules/blocks` |
+| `admin_action_import_settings` (`admin.php?action=import_settings`) | `POST zero-spam/v1/settings/import` |
+| `admin_post_zerospam_refresh_htaccess` | `POST zero-spam/v1/settings/actions/refresh-htaccess` |
+| `admin_post_zerospam_remove_admin_safe_ip` | `DELETE zero-spam/v1/rules/no-lockout/{ip}` |
+
+Also deprecated:
+
+- The `zerospam-action` links of the 5.x settings screen (`autoconfigure`, `dismiss-settings-review-notice`, `dismiss-api-monitoring-notice`) still work, with their nonce checked, and are removed in 6.1.0.
+- The dashboard widget's `zerospam_refresh_dashboard` AJAX action stays registered but raises `_doing_it_wrong()` once per request; use `GET zero-spam/v1/stats/timeseries`.
+- The Enhanced Protection promo's two AJAX actions (`zerospam_dismiss_promo_notice`, `zerospam_track_promo_click`) were removed with the promo.
 
 ---
 
@@ -1278,6 +1221,7 @@ Zero Spam also schedules these WP-Cron events. WP-Cron runs them, not Zero Spam'
 | Event | Schedule | Scheduled by |
 |---|---|---|
 | `zerospam_async_share_detection` | Once, when a detection report is queued | `modules/class-zerospam.php` |
+| `zerospam_send_rescue_link` | Once, when a rescue link is requested (unless [`zerospam_rescue_email_via_cron`](#zerospam_rescue_email_via_cron) returns `false`) | `core/class-rescuelink.php` |
 | `zerospam_check_api_anomalies` | Hourly | `includes/class-apiusagealerts.php` |
 | `zerospam_aggregate_api_data` | Daily | `includes/class-apiusagealerts.php` |
 | `zerospam_aggregate_daily_stats` | Daily at 2 AM (multisite) | `includes/class-statsaggregator.php` |
